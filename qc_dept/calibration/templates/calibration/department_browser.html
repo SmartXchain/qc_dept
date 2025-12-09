@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Calibration by Department{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Browse by Department</h1>
+    <a href="{% url 'calibration:dashboard' %}" class="btn btn-light btn-sm">Back to Dashboard</a>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-8">
+      <div class="list-group">
+        {% for dept in departments %}
+          <a
+            href="{% url 'calibration:item_list' %}?department={{ dept.name|urlencode }}"
+            class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+          >
+            <div>
+              <div class="fw-semibold">{{ dept.label }}</div>
+              <div class="small text-muted">
+                Total: {{ dept.total }} —
+                Due soon: {{ dept.due_soon }} —
+                Overdue: {{ dept.overdue }}
+              </div>
+            </div>
+            <div>
+              {% if dept.overdue %}
+                <span class="badge bg-danger me-1">{{ dept.overdue }} overdue</span>
+              {% endif %}
+              {% if dept.due_soon %}
+                <span class="badge bg-warning text-dark me-1">{{ dept.due_soon }} due soon</span>
+              {% endif %}
+              <span class="badge bg-secondary">{{ dept.total }} total</span>
+            </div>
+          </a>
+        {% empty %}
+          <div class="list-group-item text-muted">
+            No departments found.
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header">How to use</div>
+        <div class="card-body">
+          <p class="small mb-2">
+            Click a department to see all calibration items assigned to that department.
+          </p>
+          <p class="small mb-0">
+            From the filtered list you can open item details, add calibration records, or print item-specific PDFs.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

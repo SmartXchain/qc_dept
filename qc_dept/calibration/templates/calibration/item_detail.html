@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Calibration – {{ item }}{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">{{ item.item_name }}{% if item.serial_number %} ({{ item.serial_number }}){% endif %}</h1>
+    <div class="btn-group">
+      <a href="{% url 'calibration:item_edit' item.pk %}" class="btn btn-outline-secondary btn-sm">Edit Item</a>
+      <a href="{% url 'calibration:item_pdf' item.pk %}" class="btn btn-outline-primary btn-sm" target="_blank">
+        PDF
+      </a>
+      <a href="{% url 'calibration:item_list' %}" class="btn btn-light btn-sm">Back to list</a>
+    </div>
+  </div>
+
+  <div class="row mb-4">
+    <div class="col-md-6">
+      <div class="card mb-3">
+        <div class="card-header">Item Details</div>
+        <div class="card-body">
+          <dl class="row mb-0">
+            <dt class="col-sm-4">Item Name</dt>
+            <dd class="col-sm-8">{{ item.item_name }}</dd>
+
+            <dt class="col-sm-4">Serial Number</dt>
+            <dd class="col-sm-8">{{ item.serial_number|default:"—" }}</dd>
+
+            <dt class="col-sm-4">Department</dt>
+            <dd class="col-sm-8">{{ item.department|default:"—" }}</dd>
+
+            <dt class="col-sm-4">Location</dt>
+            <dd class="col-sm-8">{{ item.location|default:"—" }}</dd>
+
+            <dt class="col-sm-4">Status</dt>
+            <dd class="col-sm-8">
+              {% if item.status == item.STATUS_OVERDUE %}
+                <span class="badge bg-danger">Overdue</span>
+              {% elif item.status == item.STATUS_DUE_SOON %}
+                <span class="badge bg-warning text-dark">Due soon</span>
+              {% elif item.status == item.STATUS_OUT_OF_SERVICE %}
+                <span class="badge bg-secondary">Out of service</span>
+              {% else %}
+                <span class="badge bg-success">Active</span>
+              {% endif %}
+            </dd>
+
+            <dt class="col-sm-4">Next Due</dt>
+            <dd class="col-sm-8">{{ item.next_calibration_due|date:"Y-m-d"|default:"—" }}</dd>
+
+            <dt class="col-sm-4">Interval</dt>
+            <dd class="col-sm-8">{{ item.calibration_interval_days }} days</dd>
+
+            <dt class="col-sm-4">Default Source</dt>
+            <dd class="col-sm-8">{{ item.default_source|default:"—" }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card mb-3">
+        <div class="card-header">Specs</div>
+        <div class="card-body">
+          <dl class="row mb-0">
+            <dt class="col-sm-4">Manufacturer</dt>
+            <dd class="col-sm-8">{{ item.manufacturer|default:"—" }}</dd>
+
+            <dt class="col-sm-4">Model</dt>
+            <dd class="col-sm-8">{{ item.model_number|default:"—" }}</dd>
+
+            <dt class="col-sm-4">Range</dt>
+            <dd class="col-sm-8">{{ item.range_spec|default:"—" }}</dd>
+
+            <dt class="col-sm-4">Accuracy</dt>
+            <dd class="col-sm-8">{{ item.accuracy_spec|default:"—" }}</dd>
+          </dl>
+        </div>
+      </div>
+
+      {% if item.notes %}
+      <div class="card">
+        <div class="card-header">Notes</div>
+        <div class="card-body">
+          <p class="mb-0">{{ item.notes|linebreaksbr }}</p>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">Calibration History</h2>
+    <a href="{% url 'calibration:record_add' item_pk=item.pk %}" class="btn btn-primary btn-sm">
+      Add Calibration Record
+    </a>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-sm table-striped align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Date</th>
+          <th>Source</th>
+          <th>Technician</th>
+          <th>As Found</th>
+          <th>As Left</th>
+          <th>Overall</th>
+          <th>Certificate</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for record in records %}
+          <tr>
+            <td>{{ record.date|date:"Y-m-d" }}</td>
+            <td>{{ record.source|default:"—" }}</td>
+            <td>{{ record.technician|default:"—" }}</td>
+            <td>
+              {% if record.as_found_passed is None %}
+                <span class="text-muted">N/A</span>
+              {% elif record.as_found_passed %}
+                <span class="badge bg-success">Pass</span>
+              {% else %}
+                <span class="badge bg-danger">Fail</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if record.as_left_passed %}
+                <span class="badge bg-success">Pass</span>
+              {% else %}
+                <span class="badge bg-danger">Fail</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if record.overall_passed %}
+                <span class="badge bg-success">Pass</span>
+              {% else %}
+                <span class="badge bg-danger">Fail</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if record.certificate_file %}
+                <a href="{{ record.certificate_file.url }}" target="_blank">
+                  {{ record.certificate_number|default:"View" }}
+                </a>
+              {% else %}
+                {{ record.certificate_number|default:"—" }}
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <a href="{% url 'calibration:record_edit' record.pk %}"
+                 class="btn btn-sm btn-outline-secondary">
+                Edit
+              </a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="8" class="text-center text-muted py-4">
+              No calibration records yet.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+

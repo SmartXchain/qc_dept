@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}{% if object %}Edit{% else %}Add{% endif %} Calibration Record{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+  <h1 class="h4 mb-3">
+    {% if object %}Edit{% else %}Add{% endif %} Calibration Record
+  </h1>
+
+  {% if item %}
+    <div class="alert alert-info mb-3">
+      For item: <strong>{{ item }}</strong>
+    </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="row">
+      <div class="col-md-4">
+        {{ form.date.label_tag }} {{ form.date }}
+        {{ form.source.label_tag }} {{ form.source }}
+        {{ form.technician.label_tag }} {{ form.technician }}
+      </div>
+      <div class="col-md-4">
+        {{ form.as_found_passed.label_tag }} {{ form.as_found_passed }}
+        {{ form.as_left_passed.label_tag }} {{ form.as_left_passed }}
+        {{ form.overall_passed.label_tag }} {{ form.overall_passed }}
+      </div>
+      <div class="col-md-4">
+        {{ form.certificate_number.label_tag }} {{ form.certificate_number }}
+        {{ form.certificate_file.label_tag }} {{ form.certificate_file }}
+      </div>
+    </div>
+
+    <div class="mt-3">
+      {{ form.as_found_condition.label_tag }} {{ form.as_found_condition }}
+    </div>
+    <div class="mt-3">
+      {{ form.as_left_condition.label_tag }} {{ form.as_left_condition }}
+    </div>
+    <div class="mt-3">
+      {{ form.comments.label_tag }} {{ form.comments }}
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+      <button type="submit" class="btn btn-primary">
+        {% if object %}Save Changes{% else %}Save Record{% endif %}
+      </button>
+      {% if object %}
+        <a href="{% url 'calibration:item_detail' object.item.pk %}" class="btn btn-secondary">Cancel</a>
+      {% elif item %}
+        <a href="{% url 'calibration:item_detail' item.pk %}" class="btn btn-secondary">Cancel</a>
+      {% else %}
+        <a href="{% url 'calibration:item_list' %}" class="btn btn-secondary">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}
+

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}{% if object %}Edit{% else %}Add{% endif %} Calibration Item{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+  <h1 class="h4 mb-3">
+    {% if object %}Edit{% else %}Add{% endif %} Calibration Item
+  </h1>
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="row">
+      <div class="col-md-6">
+        {{ form.item_name.label_tag }} {{ form.item_name }}
+        {% if form.item_name.errors %}<div class="text-danger small">{{ form.item_name.errors }}</div>{% endif %}
+
+        {{ form.serial_number.label_tag }} {{ form.serial_number }}
+        {{ form.department.label_tag }} {{ form.department }}
+        {{ form.location.label_tag }} {{ form.location }}
+        {{ form.status.label_tag }} {{ form.status }}
+      </div>
+      <div class="col-md-6">
+        {{ form.manufacturer.label_tag }} {{ form.manufacturer }}
+        {{ form.model_number.label_tag }} {{ form.model_number }}
+        {{ form.range_spec.label_tag }} {{ form.range_spec }}
+        {{ form.accuracy_spec.label_tag }} {{ form.accuracy_spec }}
+        {{ form.calibration_interval_days.label_tag }} {{ form.calibration_interval_days }}
+        {{ form.next_calibration_due.label_tag }} {{ form.next_calibration_due }}
+        {{ form.default_source.label_tag }} {{ form.default_source }}
+      </div>
+    </div>
+
+    <div class="mt-3">
+      {{ form.notes.label_tag }} {{ form.notes }}
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+      <button type="submit" class="btn btn-primary">
+        {% if object %}Save Changes{% else %}Create Item{% endif %}
+      </button>
+      <a href="{% url 'calibration:item_list' %}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+

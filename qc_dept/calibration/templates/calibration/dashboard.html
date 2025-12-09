@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Calibration Dashboard{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Calibration Dashboard</h1>
+    <div class="btn-group">
+      <a href="{% url 'calibration:item_list' %}" class="btn btn-outline-secondary btn-sm">All Items</a>
+      <a href="{% url 'calibration:department_browse' %}" class="btn btn-outline-secondary btn-sm">Browse by Department</a>
+      <a href="{% url 'calibration:due_this_month_pdf' %}" target="_blank" class="btn btn-primary btn-sm">
+        PDF – Due This Month
+      </a>
+    </div>
+  </div>
+
+  <!-- KPI cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small">Total Items</div>
+          <div class="fs-3 fw-semibold">{{ total_items }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small">Active</div>
+          <div class="fs-3 fw-semibold">{{ count_active }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small">Due Soon</div>
+          <div class="fs-3 fw-semibold text-warning">{{ count_due_soon }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small">Overdue</div>
+          <div class="fs-3 fw-semibold text-danger">{{ count_overdue }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="row g-3 mb-4">
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header">Status by Department</div>
+        <div class="card-body">
+          <canvas id="deptChart" height="140"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header">Overall Status Distribution</div>
+        <div class="card-body">
+          <canvas id="statusChart" height="140"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tables: Overdue and Due Soon -->
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>Overdue Items</span>
+          <a href="{% url 'calibration:item_list' %}?status=overdue" class="small">View all</a>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th>Item</th>
+                  <th>Serial</th>
+                  <th>Dept</th>
+                  <th>Due</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in overdue_items %}
+                  <tr>
+                    <td><a href="{% url 'calibration:item_detail' item.pk %}">{{ item.item_name }}</a></td>
+                    <td>{{ item.serial_number|default:"—" }}</td>
+                    <td>{{ item.department|default:"—" }}</td>
+                    <td>{{ item.next_calibration_due|date:"Y-m-d" }}</td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="4" class="text-center text-muted py-3">No overdue items 🎉</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>Due Soon</span>
+          <a href="{% url 'calibration:item_list' %}?status=due_soon" class="small">View all</a>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th>Item</th>
+                  <th>Serial</th>
+                  <th>Dept</th>
+                  <th>Due</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in due_soon_items %}
+                  <tr>
+                    <td><a href="{% url 'calibration:item_detail' item.pk %}">{{ item.item_name }}</a></td>
+                    <td>{{ item.serial_number|default:"—" }}</td>
+                    <td>{{ item.department|default:"—" }}</td>
+                    <td>{{ item.next_calibration_due|date:"Y-m-d" }}</td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="4" class="text-center text-muted py-3">Nothing due soon.</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  // Data from context
+  const deptLabels = {{ chart_dept_labels|safe }};
+  const deptActive = {{ chart_dept_active|safe }};
+  const deptDueSoon = {{ chart_dept_due_soon|safe }};
+  const deptOverdue = {{ chart_dept_overdue|safe }};
+  const statusLabels = {{ chart_status_labels|safe }};
+  const statusValues = {{ chart_status_values|safe }};
+
+  // Department stacked bar chart
+  const ctxDept = document.getElementById('deptChart').getContext('2d');
+  new Chart(ctxDept, {
+    type: 'bar',
+    data: {
+      labels: deptLabels,
+      datasets: [
+        {
+          label: 'Active',
+          data: deptActive,
+        },
+        {
+          label: 'Due soon',
+          data: deptDueSoon,
+        },
+        {
+          label: 'Overdue',
+          data: deptOverdue,
+        },
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'top' },
+      },
+      scales: {
+        x: { stacked: true },
+        y: { stacked: true, beginAtZero: true }
+      }
+    }
+  });
+
+  // Status pie chart
+  const ctxStatus = document.getElementById('statusChart').getContext('2d');
+  new Chart(ctxStatus, {
+    type: 'pie',
+    data: {
+      labels: statusLabels,
+      datasets: [{
+        data: statusValues,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom' }
+      }
+    }
+  });
+</script>
+{% endblock %}
+

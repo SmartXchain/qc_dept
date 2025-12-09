@@ -1,0 +1,38 @@
+services:
+  # 1. Django Web Service
+  web:
+    build: ./qc_dept
+    container_name: django_quality_app
+    command: gunicorn --bind 0.0.0.0:8000 qc_dept.wsgi:application
+    volumes:
+      - ./qc_dept/:/usr/src/app # Mount the local project directory to the container
+    ports:
+      - "8000:8000" # Map host port 8000 to container port 8000
+    env_file:
+      - .env # Load environment variables from a .env file (for SECRET_KEY, etc.)
+    depends_on:
+      - db # Ensure the database starts before the web service
+    networks:
+      - quality_network
+
+  # 2. PostgreSQL Database Service
+  db:
+    image: postgres:15-alpine # Use a lightweight PostgreSQL image
+    container_name: quality_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/ # Persist data outside the container
+    environment: # Database configuration
+      - POSTGRES_DB=quality_db
+      - POSTGRES_USER=quality_user
+      - POSTGRES_PASSWORD=secure_password
+    networks:
+      - quality_network
+
+# Define volumes for persistent storage
+volumes:
+  postgres_data:
+
+# Define a custom network for the services to communicate securely
+networks:
+  quality_network:
+    driver: bridge
